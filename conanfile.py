@@ -1,12 +1,10 @@
 from conan import ConanFile
-from conan.errors import ConanInvalidConfiguration
 from conan.tools.microsoft import is_msvc
 
 from os import getenv
 from pathlib import Path
 
-# sdl_mixer recipe requires >=2.25
-required_conan_version = ">=2.25.0"
+required_conan_version = ">=2.35.0"
 
 class VCMI(ConanFile):
     settings = "os", "compiler", "build_type", "arch"
@@ -34,6 +32,7 @@ class VCMI(ConanFile):
         "with_onnxruntime": [True, False],
         "with_discord_presence": [True, False],
         "lua_lib": ["luajit", "lua"],
+        "qt_version": ["None", 5],
     }
     default_options = {
         "target_pre_windows10": False,
@@ -41,6 +40,7 @@ class VCMI(ConanFile):
         "with_onnxruntime": True,
         "with_discord_presence": True,
         "lua_lib": "luajit",
+        "qt_version": 5,
     }
 
     def config_options(self):
@@ -67,7 +67,7 @@ class VCMI(ConanFile):
 
         self.options["qt"].openssl = False
         self.options["qt"].qtsvg = True
-        if self.settings.os == "Android":
+        if self.settings.os == "Android" and self.options.qt_version != "None":
             self.options["qt"].android_sdk = getenv("ANDROID_HOME")
         if isMobile:
             self.options["qt"].opengl = "es2"
@@ -80,10 +80,10 @@ class VCMI(ConanFile):
 
     # hard requirements on dependencies' options
     def configure(self):
-        self.options["qt"].qttools = True
-        self.options["qt"].with_md4c = True
-        if self.settings.os == "Android":
-            # TODO: in Qt 6 this option doesn't exist
+        if self.options.qt_version != "None":
+            self.options["qt"].qttools = True
+            self.options["qt"].with_md4c = True
+        if self.settings.os == "Android" and self.options.qt_version == 5:
             self.options["qt"].qtandroidextras = True
 
         if self.options.lua_lib == "lua":
@@ -110,13 +110,12 @@ class VCMI(ConanFile):
         else:
             self.requires(f"boost/[^{boostMinVersion}]")
 
-        luajitVersionFile = Path(__spec__.origin).resolve().parent / "luajit_version"
-        luaLib = str(self.options.lua_lib)
-        luaLibVersion = {
-            "lua": "[^5.4.7]",
-            "luajit": luajitVersionFile.read_text().rstrip(),
-        }.get(luaLib)
-        self.requires(f"{luaLib}/{luaLibVersion}")
+        if self.options.lua_lib == "luajit":
+            luajitVersionFile = Path(__spec__.origin).resolve().parent / "luajit_version"
+            luajitVersion = luajitVersionFile.read_text().rstrip()
+            self.requires(f"luajit/{luajitVersion}", git="kambala-decapitator/conan-luajit")
+        else:
+            self.requires("lua/[^5.4.7]")
 
         # client
         if self.options.with_ffmpeg:
@@ -128,13 +127,16 @@ class VCMI(ConanFile):
             self.requires("glaze/[>=5.5.4]")
 
         # sdl_mixer requires SDL 3.4+
-        self.requires("sdl/[^3.4.0]")
+        if self.settings.os == "Linux":
+            # TODO: remove once https://github.com/conan-io/conan-center-index/issues/31693 is fixed
+            # this is rrev before https://github.com/conan-io/conan-center-index/pull/30794 merge
+            self.requires("sdl/3.4.16#fe421775c8e1866eb22a3ba23ef8fd62")
+        else:
+            self.requires("sdl/[^3.4.0]")
 
         # launcher
-        if self.settings.os == "Android":
-            self.requires("qt/[~5.15.14]") # earlier versions have serious bugs
-        else:
-            self.requires("qt/[~5.15.2]")
+        if self.options.qt_version == 5:
+            self.requires("qt/5.15.19")
 
         # macOS SDK has libcurl, nothing else depends on it
         if self.settings.os != "Macos":

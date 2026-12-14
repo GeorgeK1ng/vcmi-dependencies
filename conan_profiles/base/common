@@ -2,10 +2,20 @@
 build_type=Release
 
 [replace_requires]
-# sdl_ttf requires 2.13.2 but Qt requires >= 2.13 (2.14.3 at this moment)
-# when building the remaining libs with `conan install`,
-# the separately built Qt is ignored and rebuilt once more against freetype/2.13.2
-freetype/*: freetype/2.14.3
+# ERROR: Version conflict: Conflict between fontconfig/2.15.0 and fontconfig/2.17.1 in the graph.
+# Conflict originates from qt/5.15.19
+fontconfig/*: fontconfig/2.17.1
+
+[conf]
+flac/*:tools.cmake.cmaketoolchain:extra_variables={'BUILD_PROGRAMS': {'value': 'OFF', 'cache': True, 'type': 'BOOL'}}
+
+# disable sdl_mixer options that are not exposed in the Conan recipe
+{% set sdl_mixer_vars = {
+    'SDLMIXER_AIFF': {'value': 'OFF', 'cache': True, 'type': 'BOOL'},
+    'SDLMIXER_AU': {'value': 'OFF', 'cache': True, 'type': 'BOOL'},
+    'SDLMIXER_VOC': {'value': 'OFF', 'cache': True, 'type': 'BOOL'},
+} %}
+sdl_mixer/*:tools.cmake.cmaketoolchain:extra_variables={{ sdl_mixer_vars }}
 
 [options]
 # shared (dynamic) libs
@@ -31,10 +41,11 @@ zlib/*:shared=True
 # iostreams: random, regex
 # program_options: (none)
 # see e.g. conan-center-index/recipes/boost/all/dependencies
+# container is also enabled because newer Boost versions seem to build it implicitly causing error:
+# ConanException: These libraries were built, but were not used in any boost module: {'boost_container'}
 boost/*:without_charconv=True
 boost/*:without_chrono=True
 boost/*:without_cobalt=True
-boost/*:without_container=True
 boost/*:without_context=True
 boost/*:without_contract=True
 boost/*:without_coroutine=True
@@ -207,7 +218,6 @@ onetbb/*:tbbproxy=False
     '-no-gif',
     '-no-ico',
 
-    '-no-feature-imageformat_bmp',
     '-no-feature-imageformat_jpeg',
     '-no-feature-imageformat_ppm',
     '-no-feature-imageformat_xbm',
@@ -260,6 +270,7 @@ pcre2/*:build_pcre2grep=False
 sqlite3/*:build_executable=False
 opusfile/*:http=False
 zstd/*:build_programs=False
+flac/*:with_cxxlibs=False
 
 # Prevents onnxruntime->date->libcurl dependency
 # NOTE: use_system_tz_db is specific to date/3.0.1
