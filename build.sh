@@ -10,6 +10,7 @@ tempDir="${tempDir//\\//}" # for Windows
 scriptDir=$(cd "$(dirname "$0")" && pwd)
 cciRecipePathQt='recipes/qt'
 cciRepoName='conan-center-index'
+cciRecipeCommit='7032edbc30f7832be97ba68f2f8c91600a69f2c7'
 conanOptionTargetPreWindows10='&:target_pre_windows10=True'
 conanOptionNoQt='&:qt_version=None'
 if command -v python3 >/dev/null ; then
@@ -80,9 +81,17 @@ build_recipes() {
 			packagePath="recipes/$package/all"
 		fi
 
+		recipeSettings=()
+		if [[ $package == onnxruntime ]] ; then
+			# ORT 1.24.4 uses deleted wchar_t stream overloads under VS2019/C++20.
+			# Keep the package at its supported C++17 ABI while the project remains C++20.
+			recipeSettings+=(--settings "onnxruntime/*:compiler.cppstd=17")
+		fi
+
 		conan create "$packagePath" \
 			--version="$version" \
 			"${CONAN_PROFILES_ARRAY[@]}" \
+			${recipeSettings[@]+"${recipeSettings[@]}"} \
 			--build=missing \
 			--test-folder= \
 			--core-conf core.sources.patch:extra_path="$scriptDir/conan_patches" \
@@ -104,6 +113,11 @@ prepare() {
 	ninja="ninja/$(ninja --version)"
 
 	platformTools="
+[settings]
+# Build requirements such as protobuf 6.x require at least C++17. Conan's
+# detected default build profile may otherwise remain at C++14.
+compiler.cppstd=17
+
 [platform_tool_requires]
 $cmake
 $ninja
@@ -168,17 +182,15 @@ build_onnx_recipes_with_patches() {
 	print_current_step
 	pushd "$tempDir/$cciRepoName"
 
-	# parent of d6cf51e85d5c869bc794a6f68efc5a55834c806e where ONNX* recipes changed
-	git fetch --no-tags origin 2d65e6a1500a8be291ddd16ef6360b6edbafd803
+	# Pin the CCI snapshot containing ONNX 1.20.1 and ONNX Runtime 1.24.4.
+	# The recipes are kept in sync with conan_patches/*/conandata.yml.
+	git fetch --no-tags origin "$cciRecipeCommit"
 	git -c advice.detachedHead=false checkout FETCH_HEAD
-
-	# Patch conan recipe to support msvc version 192
-	git apply --ignore-whitespace "$scriptDir/conan_patches/onnxruntime/recipe.diff"
 
 	# order matters! onnxruntime depends on onnx
 	build_recipes \
-		onnx/1.16.2 \
-		onnxruntime/1.18.1 \
+		onnx/1.20.1 \
+		onnxruntime/1.24.4 \
 
 	delete_current_dir_and_popd
 }

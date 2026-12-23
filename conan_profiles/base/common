@@ -1,6 +1,11 @@
 [settings]
 build_type=Release
 
+# ONNX Runtime 1.24.4 is built against its supported C++17 ABI. Keep the
+# consumer graph on the same setting; otherwise Conan may request a second
+# C++20 ORT binary during the final install step.
+onnxruntime/*:compiler.cppstd=17
+
 [replace_requires]
 # ERROR: Version conflict: Conflict between fontconfig/2.15.0 and fontconfig/2.17.1 in the graph.
 # Conflict originates from qt/5.15.19

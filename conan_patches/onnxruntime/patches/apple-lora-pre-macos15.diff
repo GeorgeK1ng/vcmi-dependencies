@@ -1,0 +1,43 @@
+--- a/onnxruntime/lora/adapter_format_utils.h
++++ b/onnxruntime/lora/adapter_format_utils.h
+@@ -82,1 +82,1 @@
+-std::vector<uint8_t> LoadLoraAdapterBytes(const std::filesystem::path& file_path);
++std::vector<uint8_t> LoadLoraAdapterBytes(const std::basic_string<ORTCHAR_T>& file_path);
+@@ -89,1 +89,1 @@
+-std::pair<Env::MappedMemoryPtr, size_t> MemoryMapAdapterFile(const std::filesystem::path& file_path);
++std::pair<Env::MappedMemoryPtr, size_t> MemoryMapAdapterFile(const std::basic_string<ORTCHAR_T>& file_path);
+--- a/onnxruntime/lora/adapter_format_utils.cc
++++ b/onnxruntime/lora/adapter_format_utils.cc
+@@ -35,1 +35,1 @@
+-std::vector<uint8_t> LoadLoraAdapterBytes(const std::filesystem::path& file_path) {
++std::vector<uint8_t> LoadLoraAdapterBytes(const std::basic_string<ORTCHAR_T>& file_path) {
+@@ -51,1 +51,1 @@
+-std::pair<Env::MappedMemoryPtr, size_t> MemoryMapAdapterFile(const std::filesystem::path& file_path) {
++std::pair<Env::MappedMemoryPtr, size_t> MemoryMapAdapterFile(const std::basic_string<ORTCHAR_T>& file_path) {
+--- a/onnxruntime/core/session/lora_adapters.h
++++ b/onnxruntime/core/session/lora_adapters.h
+@@ -83,5 +83,5 @@
+   /// <summary>
+   /// Load parameters into memory from an adapter file and validates its format.
+   /// </summary>
+   /// <param name="file_name">file name that can be opened</param>
+-  void Load(const std::filesystem::path& file_path);
++  void Load(const std::basic_string<ORTCHAR_T>& file_path);
+@@ -95,5 +95,5 @@
+   /// <summary>
+   /// Memory maps adapter file into memory and validates its format.
+   /// </summary>
+   /// <param name="file_name"></param>
+-  void MemoryMap(const std::filesystem::path& file_path);
++  void MemoryMap(const std::basic_string<ORTCHAR_T>& file_path);
+--- a/onnxruntime/core/session/lora_adapters.cc
++++ b/onnxruntime/core/session/lora_adapters.cc
+@@ -34,3 +34,3 @@
+-void LoraAdapter::Load(const std::filesystem::path& file_path) {
++void LoraAdapter::Load(const std::basic_string<ORTCHAR_T>& file_path) {
+   auto buffer = adapters::utils::LoadLoraAdapterBytes(file_path);
+   Load(std::move(buffer));
+@@ -45,2 +45,2 @@
+-void LoraAdapter::MemoryMap(const std::filesystem::path& file_path) {
++void LoraAdapter::MemoryMap(const std::basic_string<ORTCHAR_T>& file_path) {
+   auto [mapped_memory, file_size] = adapters::utils::MemoryMapAdapterFile(file_path);

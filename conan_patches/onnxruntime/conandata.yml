@@ -1,13 +1,21 @@
 patches:
-  "1.18.1":
-    - patch_file: "patches/android-64.diff"
-      patch_description: |
-        Fixes error for arm64-v8a targets:
-        onnxruntime/core/mlas/lib/mlasi.h:366:11: error: unknown type name 'bfloat16_t'
-    - patch_file: "patches/msvc-x86.diff"
-      patch_description: |
-        Fixes detection of x86 windows targets during cross-compilation.
+  "1.24.4":
     - patch_file: "patches/win7.diff"
       patch_description: |
-        Fixes compile errors on for windows 7 targets:
-        error C3861: 'CreateFile2': identifier not found
+        Replaces Windows 8-only CreateFile2 and PathCch calls with Windows 7
+        compatible Win32 implementations in the CPU runtime.
+    - patch_file: "patches/win7-env-extra.diff"
+      patch_description: |
+        Replaces the remaining CreateFile2 call sites in the Windows runtime,
+        including memory mapping and canonical path resolution.
+    - patch_file: "patches/apple-pre-ios13.diff"
+      patch_description: |
+        Avoids std::filesystem in the POSIX runtime path lookup for Apple
+        deployment targets before macOS 10.15 and iOS 13.
+    - patch_file: "patches/apple-lora-pre-macos15.diff"
+      patch_description: |
+        Avoids std::filesystem path types in the LoRA adapter helpers for
+        Apple deployment targets before macOS 10.15.
+    - patch_file: "patches/msvc-x86.diff"
+      patch_description: |
+        Corrects the MLAS target platform for 32-bit MSVC cross-compilation.
