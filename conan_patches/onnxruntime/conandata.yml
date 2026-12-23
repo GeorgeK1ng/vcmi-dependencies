@@ -1,5 +1,10 @@
 patches:
   "1.24.4":
+    - patch_file: "patches/apple-filesystem-compat.diff"
+      patch_description: |
+        Uses the header-only ghc::filesystem implementation on macOS targets
+        before 10.15 and iOS targets before 13, preserving the existing
+        deployment targets without linking to the newer libc++ filesystem ABI.
     - patch_file: "patches/win7.diff"
       patch_description: |
         Replaces Windows 8-only CreateFile2 and PathCch calls with Windows 7

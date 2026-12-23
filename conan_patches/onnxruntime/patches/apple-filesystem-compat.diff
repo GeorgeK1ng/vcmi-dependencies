@@ -1,0 +1,832 @@
+diff --git a/include/onnxruntime/core/framework/resource_accountant.h b/include/onnxruntime/core/framework/resource_accountant.h
+index b072e27..f995a67 100644
+--- a/include/onnxruntime/core/framework/resource_accountant.h
++++ b/include/onnxruntime/core/framework/resource_accountant.h
+@@ -3,7 +3,7 @@
+ 
+ #pragma once
+ 
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <iosfwd>
+ #include <optional>
+ #include <string>
+diff --git a/include/onnxruntime/core/graph/graph.h b/include/onnxruntime/core/graph/graph.h
+index 804f455..4aff5a9 100644
+--- a/include/onnxruntime/core/graph/graph.h
++++ b/include/onnxruntime/core/graph/graph.h
+@@ -3,7 +3,7 @@
+ 
+ #pragma once
+ 
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <functional>
+ #include <limits>
+ #include <memory>
+diff --git a/include/onnxruntime/core/graph/graph_viewer.h b/include/onnxruntime/core/graph/graph_viewer.h
+index 73ec34f..65eb631 100644
+--- a/include/onnxruntime/core/graph/graph_viewer.h
++++ b/include/onnxruntime/core/graph/graph_viewer.h
+@@ -3,7 +3,7 @@
+ 
+ #pragma once
+ #include <unordered_set>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ 
+ #include "core/graph/graph.h"
+ #include "core/framework/session_options.h"
+diff --git a/include/onnxruntime/core/session/environment.h b/include/onnxruntime/core/session/environment.h
+index e5c325f..e428782 100644
+--- a/include/onnxruntime/core/session/environment.h
++++ b/include/onnxruntime/core/session/environment.h
+@@ -4,7 +4,7 @@
+ #pragma once
+ 
+ #include <atomic>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <memory>
+ #include <vector>
+ #include <shared_mutex>
+diff --git a/onnxruntime/core/common/filesystem_compat.h b/onnxruntime/core/common/filesystem_compat.h
+new file mode 100644
+index 0000000..0a4503c
+--- /dev/null
++++ b/onnxruntime/core/common/filesystem_compat.h
+@@ -0,0 +1,20 @@
++// Copyright (c) Microsoft Corporation. All rights reserved.
++// Licensed under the MIT License.
++
++#pragma once
++
++#if defined(__APPLE__)
++#  include <Availability.h>
++#endif
++
++// Apple libc++ only provides the std::filesystem runtime ABI from macOS 10.15
++// and iOS 13. Older deployment targets use the header-only compatibility
++// implementation instead. All other targets retain the standard implementation.
++#if defined(__APPLE__) && ((defined(__MAC_OS_X_VERSION_MIN_REQUIRED) && __MAC_OS_X_VERSION_MIN_REQUIRED < 101500) || (defined(__IPHONE_OS_VERSION_MIN_REQUIRED) && __IPHONE_OS_VERSION_MIN_REQUIRED < 130000))
++#  include <ghc/filesystem.hpp>
++namespace std {
++namespace filesystem = ::ghc::filesystem;
++}
++#else
++#  include <filesystem>
++#endif
+\ No newline at end of file
+diff --git a/onnxruntime/core/framework/ep_context_options.h b/onnxruntime/core/framework/ep_context_options.h
+index 6643516..2869f12 100644
+--- a/onnxruntime/core/framework/ep_context_options.h
++++ b/onnxruntime/core/framework/ep_context_options.h
+@@ -3,7 +3,7 @@
+ 
+ #pragma once
+ 
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <variant>
+ #include "core/framework/allocator.h"
+ #include "core/framework/config_options.h"
+diff --git a/onnxruntime/core/framework/ep_context_utils.h b/onnxruntime/core/framework/ep_context_utils.h
+index b3c7656..cb79de7 100644
+--- a/onnxruntime/core/framework/ep_context_utils.h
++++ b/onnxruntime/core/framework/ep_context_utils.h
+@@ -5,7 +5,7 @@
+ 
+ #if !defined(ORT_MINIMAL_BUILD)
+ 
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <streambuf>
+ #include <vector>
+ 
+diff --git a/onnxruntime/core/framework/external_data_loader.h b/onnxruntime/core/framework/external_data_loader.h
+index 90d48ca..4321f3f 100644
+--- a/onnxruntime/core/framework/external_data_loader.h
++++ b/onnxruntime/core/framework/external_data_loader.h
+@@ -5,7 +5,7 @@
+ 
+ #include <functional>
+ #include <vector>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ 
+ #include "core/common/common.h"
+ #include "core/common/safeint.h"
+diff --git a/onnxruntime/core/framework/node_unit.h b/onnxruntime/core/framework/node_unit.h
+index 8e93592..2b5b7ba 100644
+--- a/onnxruntime/core/framework/node_unit.h
++++ b/onnxruntime/core/framework/node_unit.h
+@@ -9,7 +9,7 @@
+ #include <string>
+ #include <optional>
+ #include <vector>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ 
+ #include "core/graph/basic_types.h"
+ #include "core/graph/graph.h"
+diff --git a/onnxruntime/core/framework/session_options.h b/onnxruntime/core/framework/session_options.h
+index b328fc9..bf16966 100644
+--- a/onnxruntime/core/framework/session_options.h
++++ b/onnxruntime/core/framework/session_options.h
+@@ -7,7 +7,7 @@
+ #include <vector>
+ #include <iostream>
+ #include <codecvt>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <functional>
+ #include <gsl/gsl>
+ #include "core/common/inlined_containers.h"
+diff --git a/onnxruntime/core/framework/tensor_external_data_info.h b/onnxruntime/core/framework/tensor_external_data_info.h
+index aa9bb32..314817f 100644
+--- a/onnxruntime/core/framework/tensor_external_data_info.h
++++ b/onnxruntime/core/framework/tensor_external_data_info.h
+@@ -3,7 +3,7 @@
+ #pragma once
+ 
+ #include <cmath>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <ostream>
+ #include <string>
+ #include <tuple>
+diff --git a/onnxruntime/core/framework/tensorprotoutils.cc b/onnxruntime/core/framework/tensorprotoutils.cc
+index e4c7830..dc4eab9 100644
+--- a/onnxruntime/core/framework/tensorprotoutils.cc
++++ b/onnxruntime/core/framework/tensorprotoutils.cc
+@@ -7,7 +7,7 @@
+ #include <algorithm>
+ #include <limits>
+ #include <string>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #if defined(__wasm__)
+ #include <emscripten.h>
+ #endif
+diff --git a/onnxruntime/core/framework/tensorprotoutils.h b/onnxruntime/core/framework/tensorprotoutils.h
+index 941cd9a..039a367 100644
+--- a/onnxruntime/core/framework/tensorprotoutils.h
++++ b/onnxruntime/core/framework/tensorprotoutils.h
+@@ -3,7 +3,7 @@
+ 
+ #pragma once
+ 
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <string>
+ #include <type_traits>
+ #include <vector>
+diff --git a/onnxruntime/core/graph/graph_flatbuffers_utils.h b/onnxruntime/core/graph/graph_flatbuffers_utils.h
+index 224d966..d47e523 100644
+--- a/onnxruntime/core/graph/graph_flatbuffers_utils.h
++++ b/onnxruntime/core/graph/graph_flatbuffers_utils.h
+@@ -4,7 +4,7 @@
+ #pragma once
+ 
+ #include <memory>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ 
+ #include "core/common/flatbuffers.h"
+ 
+diff --git a/onnxruntime/core/graph/model.h b/onnxruntime/core/graph/model.h
+index c86aac4..8f6c0d5 100644
+--- a/onnxruntime/core/graph/model.h
++++ b/onnxruntime/core/graph/model.h
+@@ -7,7 +7,7 @@
+ #include <memory>
+ #include <climits>
+ #include <string>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ 
+ #include "core/common/flatbuffers.h"
+ 
+diff --git a/onnxruntime/core/optimizer/initializer.h b/onnxruntime/core/optimizer/initializer.h
+index 96c2ca4..f5787f6 100644
+--- a/onnxruntime/core/optimizer/initializer.h
++++ b/onnxruntime/core/optimizer/initializer.h
+@@ -7,7 +7,7 @@
+ #include <functional>
+ #include <vector>
+ #include <cmath>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include "core/common/common.h"
+ #include "core/common/narrow.h"
+ #include "core/framework/allocator.h"
+diff --git a/onnxruntime/core/optimizer/optimizer_execution_frame.h b/onnxruntime/core/optimizer/optimizer_execution_frame.h
+index feb5151..5d0fb79 100644
+--- a/onnxruntime/core/optimizer/optimizer_execution_frame.h
++++ b/onnxruntime/core/optimizer/optimizer_execution_frame.h
+@@ -4,7 +4,7 @@
+ #pragma once
+ 
+ #include <unordered_map>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ 
+ #include "core/common/inlined_containers.h"
+ #include "core/graph/graph.h"
+diff --git a/onnxruntime/core/optimizer/qdq_transformer/qdq_util.h b/onnxruntime/core/optimizer/qdq_transformer/qdq_util.h
+index 0648a3f..be84e8f 100644
+--- a/onnxruntime/core/optimizer/qdq_transformer/qdq_util.h
++++ b/onnxruntime/core/optimizer/qdq_transformer/qdq_util.h
+@@ -5,7 +5,7 @@
+ 
+ #include <functional>
+ #include <string>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ 
+ namespace ONNX_NAMESPACE {
+ class TensorProto;
+diff --git a/onnxruntime/core/platform/linux/device_discovery.cc b/onnxruntime/core/platform/linux/device_discovery.cc
+index 966212c..756d94e 100644
+--- a/onnxruntime/core/platform/linux/device_discovery.cc
++++ b/onnxruntime/core/platform/linux/device_discovery.cc
+@@ -4,7 +4,7 @@
+ #include "core/platform/device_discovery.h"
+ #include "core/platform/linux/pci_device_discovery.h"
+ 
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <fstream>
+ #include <iterator>
+ #include <optional>
+diff --git a/onnxruntime/core/platform/linux/pci_device_discovery.h b/onnxruntime/core/platform/linux/pci_device_discovery.h
+index 3bc12b8..c59e5b9 100644
+--- a/onnxruntime/core/platform/linux/pci_device_discovery.h
++++ b/onnxruntime/core/platform/linux/pci_device_discovery.h
+@@ -5,7 +5,7 @@
+ 
+ #pragma once
+ 
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <string>
+ #include <vector>
+ 
+diff --git a/onnxruntime/core/platform/posix/env.cc b/onnxruntime/core/platform/posix/env.cc
+index aeddef0..4c1fb1f 100644
+--- a/onnxruntime/core/platform/posix/env.cc
++++ b/onnxruntime/core/platform/posix/env.cc
+@@ -31,7 +31,7 @@ limitations under the License.
+ #endif
+ #include <unistd.h>
+ 
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <iostream>
+ #include <optional>
+ #include <thread>
+diff --git a/onnxruntime/core/providers/cann/cann_utils.h b/onnxruntime/core/providers/cann/cann_utils.h
+index a1fe543..9aac03b 100644
+--- a/onnxruntime/core/providers/cann/cann_utils.h
++++ b/onnxruntime/core/providers/cann/cann_utils.h
+@@ -9,7 +9,7 @@
+ #include <iomanip>
+ #include <string>
+ #include <memory>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <regex>
+ 
+ #include "core/framework/murmurhash3.h"
+diff --git a/onnxruntime/core/providers/cpu/ml/label_encoder.h b/onnxruntime/core/providers/cpu/ml/label_encoder.h
+index f7a454c..ff68e98 100644
+--- a/onnxruntime/core/providers/cpu/ml/label_encoder.h
++++ b/onnxruntime/core/providers/cpu/ml/label_encoder.h
+@@ -2,7 +2,7 @@
+ // Licensed under the MIT License.
+ 
+ #pragma once
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include "core/common/common.h"
+ #include "core/framework/op_kernel.h"
+ #include "core/providers/cpu/ml/ml_common.h"
+diff --git a/onnxruntime/core/providers/dml/DmlExecutionProvider/src/DmlRuntimeFusedGraphKernel.h b/onnxruntime/core/providers/dml/DmlExecutionProvider/src/DmlRuntimeFusedGraphKernel.h
+index e800175..5179f15 100644
+--- a/onnxruntime/core/providers/dml/DmlExecutionProvider/src/DmlRuntimeFusedGraphKernel.h
++++ b/onnxruntime/core/providers/dml/DmlExecutionProvider/src/DmlRuntimeFusedGraphKernel.h
+@@ -1,6 +1,6 @@
+ // Copyright (c) Microsoft Corporation. All rights reserved.
+ // Licensed under the MIT License.
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include "core/framework/op_kernel.h"
+ #include "GraphDescBuilder.h"
+ #include "DmlRuntimeGraphFusionTransformer.h"
+diff --git a/onnxruntime/core/providers/dml/DmlExecutionProvider/src/GraphDescBuilder.h b/onnxruntime/core/providers/dml/DmlExecutionProvider/src/GraphDescBuilder.h
+index 3f778b3..613ec5b 100644
+--- a/onnxruntime/core/providers/dml/DmlExecutionProvider/src/GraphDescBuilder.h
++++ b/onnxruntime/core/providers/dml/DmlExecutionProvider/src/GraphDescBuilder.h
+@@ -2,7 +2,7 @@
+ // Licensed under the MIT License.
+ 
+ #pragma once
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ 
+ #include "MLOperatorAuthorImpl.h"
+ #include "ExecutionProvider.h"
+diff --git a/onnxruntime/core/providers/dml/DmlExecutionProvider/src/MLOperatorAuthorImpl.h b/onnxruntime/core/providers/dml/DmlExecutionProvider/src/MLOperatorAuthorImpl.h
+index 7e51ce0..1a2dd98 100644
+--- a/onnxruntime/core/providers/dml/DmlExecutionProvider/src/MLOperatorAuthorImpl.h
++++ b/onnxruntime/core/providers/dml/DmlExecutionProvider/src/MLOperatorAuthorImpl.h
+@@ -2,7 +2,7 @@
+ // Licensed under the MIT License.
+ 
+ #pragma once
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ 
+ #include "core/providers/dml/DmlExecutionProvider/inc/IWinmlExecutionProvider.h"
+ #include "core/providers/dml/OperatorAuthorHelper/MLOperatorAuthorHelper.h"
+diff --git a/onnxruntime/core/providers/dml/DmlExecutionProvider/src/Utility.h b/onnxruntime/core/providers/dml/DmlExecutionProvider/src/Utility.h
+index a3f2777..c363fa8 100644
+--- a/onnxruntime/core/providers/dml/DmlExecutionProvider/src/Utility.h
++++ b/onnxruntime/core/providers/dml/DmlExecutionProvider/src/Utility.h
+@@ -6,7 +6,7 @@
+ #include <string_view>
+ #include <locale>
+ #include <codecvt>
+-#include <filesystem>        
++#include "core/common/filesystem_compat.h"
+ 
+ namespace Dml
+ {
+diff --git a/onnxruntime/core/providers/dml/DmlExecutionProvider/src/precomp.h b/onnxruntime/core/providers/dml/DmlExecutionProvider/src/precomp.h
+index e9df3fd..49528fb 100644
+--- a/onnxruntime/core/providers/dml/DmlExecutionProvider/src/precomp.h
++++ b/onnxruntime/core/providers/dml/DmlExecutionProvider/src/precomp.h
+@@ -18,7 +18,7 @@
+ #include <variant>
+ #include <cassert>
+ #include <fstream>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ 
+ #include <wrl/client.h>
+ #include <wrl/implements.h>
+diff --git a/onnxruntime/core/providers/migraphx/migraphx_execution_provider.cc b/onnxruntime/core/providers/migraphx/migraphx_execution_provider.cc
+index 4117b7e..5772c75 100644
+--- a/onnxruntime/core/providers/migraphx/migraphx_execution_provider.cc
++++ b/onnxruntime/core/providers/migraphx/migraphx_execution_provider.cc
+@@ -4,7 +4,7 @@
+ #include <hip/hip_version.h>
+ 
+ #include <algorithm>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <fstream>
+ #include <functional>
+ #include <iterator>
+diff --git a/onnxruntime/core/providers/migraphx/migraphx_execution_provider.h b/onnxruntime/core/providers/migraphx/migraphx_execution_provider.h
+index 99f790b..fa358b8 100644
+--- a/onnxruntime/core/providers/migraphx/migraphx_execution_provider.h
++++ b/onnxruntime/core/providers/migraphx/migraphx_execution_provider.h
+@@ -3,7 +3,7 @@
+ 
+ #pragma once
+ 
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <map>
+ #include <memory>
+ #include <mutex>
+diff --git a/onnxruntime/core/providers/migraphx/migraphx_execution_provider_info.h b/onnxruntime/core/providers/migraphx/migraphx_execution_provider_info.h
+index 414254a..0ad38f3 100644
+--- a/onnxruntime/core/providers/migraphx/migraphx_execution_provider_info.h
++++ b/onnxruntime/core/providers/migraphx/migraphx_execution_provider_info.h
+@@ -3,7 +3,7 @@
+ 
+ #pragma once
+ 
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <limits>
+ #include <string>
+ #include <string_view>
+diff --git a/onnxruntime/core/providers/migraphx/migraphx_execution_provider_utils.h b/onnxruntime/core/providers/migraphx/migraphx_execution_provider_utils.h
+index cce90f3..ea5a0e6 100644
+--- a/onnxruntime/core/providers/migraphx/migraphx_execution_provider_utils.h
++++ b/onnxruntime/core/providers/migraphx/migraphx_execution_provider_utils.h
+@@ -5,7 +5,7 @@
+ 
+ #include <algorithm>
+ #include <charconv>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <fstream>
+ #include <iostream>
+ #include <memory>
+diff --git a/onnxruntime/core/providers/nnapi/nnapi_builtin/builders/helper.h b/onnxruntime/core/providers/nnapi/nnapi_builtin/builders/helper.h
+index 6f76d04..b950b25 100644
+--- a/onnxruntime/core/providers/nnapi/nnapi_builtin/builders/helper.h
++++ b/onnxruntime/core/providers/nnapi/nnapi_builtin/builders/helper.h
+@@ -5,7 +5,7 @@
+ 
+ #include <string>
+ #include <vector>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include "core/common/inlined_containers.h"
+ #include "core/graph/basic_types.h"
+ #include "core/providers/nnapi/nnapi_builtin/nnapi_lib/NeuralNetworksTypes.h"
+diff --git a/onnxruntime/core/providers/nnapi/nnapi_builtin/builders/op_builder_helpers.h b/onnxruntime/core/providers/nnapi/nnapi_builtin/builders/op_builder_helpers.h
+index 94e511e..89faf15 100644
+--- a/onnxruntime/core/providers/nnapi/nnapi_builtin/builders/op_builder_helpers.h
++++ b/onnxruntime/core/providers/nnapi/nnapi_builtin/builders/op_builder_helpers.h
+@@ -5,7 +5,7 @@
+ 
+ #include <cstdint>
+ #include <vector>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ 
+ #include "core/common/common.h"
+ #include "core/framework/node_unit.h"
+diff --git a/onnxruntime/core/providers/nv_tensorrt_rtx/nv_execution_provider.cc b/onnxruntime/core/providers/nv_tensorrt_rtx/nv_execution_provider.cc
+index ee4f45f..5776c50 100644
+--- a/onnxruntime/core/providers/nv_tensorrt_rtx/nv_execution_provider.cc
++++ b/onnxruntime/core/providers/nv_tensorrt_rtx/nv_execution_provider.cc
+@@ -30,7 +30,7 @@
+ #include <limits>
+ #include <map>
+ #include <memory>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ // TODO: find a better way to share this
+ #include "core/providers/cuda/cuda_stream_handle.h"
+ 
+diff --git a/onnxruntime/core/providers/nv_tensorrt_rtx/nv_execution_provider_utils.h b/onnxruntime/core/providers/nv_tensorrt_rtx/nv_execution_provider_utils.h
+index c564fe6..53d249d 100644
+--- a/onnxruntime/core/providers/nv_tensorrt_rtx/nv_execution_provider_utils.h
++++ b/onnxruntime/core/providers/nv_tensorrt_rtx/nv_execution_provider_utils.h
+@@ -8,7 +8,7 @@
+ #include <vector>
+ #include <sstream>
+ #include <iostream>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include "flatbuffers/idl.h"
+ #include <NvInferVersion.h>
+ #include "core/providers/cuda/cuda_pch.h"
+diff --git a/onnxruntime/core/providers/nv_tensorrt_rtx/nv_file_utils.h b/onnxruntime/core/providers/nv_tensorrt_rtx/nv_file_utils.h
+index 159aba0..efbefb8 100644
+--- a/onnxruntime/core/providers/nv_tensorrt_rtx/nv_file_utils.h
++++ b/onnxruntime/core/providers/nv_tensorrt_rtx/nv_file_utils.h
+@@ -1,7 +1,7 @@
+ #pragma once
+ #include <string>
+ #include <fstream>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <stdexcept>
+ #include <vector>
+ #include "core/providers/shared_library/provider_api.h"
+diff --git a/onnxruntime/core/providers/nv_tensorrt_rtx/onnx_ctx_model_helper.cc b/onnxruntime/core/providers/nv_tensorrt_rtx/onnx_ctx_model_helper.cc
+index b6a4069..4c0485f 100644
+--- a/onnxruntime/core/providers/nv_tensorrt_rtx/onnx_ctx_model_helper.cc
++++ b/onnxruntime/core/providers/nv_tensorrt_rtx/onnx_ctx_model_helper.cc
+@@ -4,7 +4,7 @@
+ 
+ #include <iostream>
+ #include <fstream>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ 
+ #include "onnx_ctx_model_helper.h"
+ #include "core/providers/cuda/shared_inc/cuda_call.h"
+diff --git a/onnxruntime/core/providers/nv_tensorrt_rtx/onnx_ctx_model_helper.h b/onnxruntime/core/providers/nv_tensorrt_rtx/onnx_ctx_model_helper.h
+index 80263b1..4dbdf92 100644
+--- a/onnxruntime/core/providers/nv_tensorrt_rtx/onnx_ctx_model_helper.h
++++ b/onnxruntime/core/providers/nv_tensorrt_rtx/onnx_ctx_model_helper.h
+@@ -5,7 +5,7 @@
+ #pragma once
+ 
+ #include <string>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <memory>
+ #include <optional>
+ 
+diff --git a/onnxruntime/core/providers/openvino/backend_utils.cc b/onnxruntime/core/providers/openvino/backend_utils.cc
+index 45e518d..59e558b 100644
+--- a/onnxruntime/core/providers/openvino/backend_utils.cc
++++ b/onnxruntime/core/providers/openvino/backend_utils.cc
+@@ -5,7 +5,7 @@
+ #include <fstream>
+ #include <utility>
+ 
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <stdexcept>
+ 
+ #include "openvino/pass/convert_fp32_to_fp16.hpp"
+diff --git a/onnxruntime/core/providers/openvino/contexts.h b/onnxruntime/core/providers/openvino/contexts.h
+index ebb716a..077ac97 100644
+--- a/onnxruntime/core/providers/openvino/contexts.h
++++ b/onnxruntime/core/providers/openvino/contexts.h
+@@ -8,7 +8,7 @@
+ #include <unordered_map>
+ #include <unordered_set>
+ #include <string>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <memory>
+ #include "core/common/common.h"
+ #include "core/providers/openvino/ov_interface.h"
+diff --git a/onnxruntime/core/providers/openvino/openvino_execution_provider.cc b/onnxruntime/core/providers/openvino/openvino_execution_provider.cc
+index e2d14b9..2d148c6 100644
+--- a/onnxruntime/core/providers/openvino/openvino_execution_provider.cc
++++ b/onnxruntime/core/providers/openvino/openvino_execution_provider.cc
+@@ -1,6 +1,6 @@
+ // Copyright (C) Intel Corporation
+ // Licensed under the MIT License
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <utility>
+ #include <string>
+ #include <memory>
+diff --git a/onnxruntime/core/providers/openvino/ov_bin_manager.h b/onnxruntime/core/providers/openvino/ov_bin_manager.h
+index b50cfc4..2084370 100644
+--- a/onnxruntime/core/providers/openvino/ov_bin_manager.h
++++ b/onnxruntime/core/providers/openvino/ov_bin_manager.h
+@@ -7,7 +7,7 @@
+ #include <string>
+ #include <unordered_map>
+ #include <vector>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <fstream>
+ #include <shared_mutex>
+ 
+diff --git a/onnxruntime/core/providers/openvino/ov_shared_context.h b/onnxruntime/core/providers/openvino/ov_shared_context.h
+index 99af8bf..42383b1 100644
+--- a/onnxruntime/core/providers/openvino/ov_shared_context.h
++++ b/onnxruntime/core/providers/openvino/ov_shared_context.h
+@@ -7,7 +7,7 @@
+ #include <string>
+ #include <unordered_map>
+ #include <vector>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <fstream>
+ #include <shared_mutex>
+ #include <mutex>
+diff --git a/onnxruntime/core/providers/openvino/qdq_transformations/qdq_scales_fix.cc b/onnxruntime/core/providers/openvino/qdq_transformations/qdq_scales_fix.cc
+index 84d391a..7d26230 100644
+--- a/onnxruntime/core/providers/openvino/qdq_transformations/qdq_scales_fix.cc
++++ b/onnxruntime/core/providers/openvino/qdq_transformations/qdq_scales_fix.cc
+@@ -10,7 +10,7 @@
+ #include <string>
+ #include <vector>
+ #include <unordered_set>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <ranges>
+ #include <algorithm>
+ 
+diff --git a/onnxruntime/core/providers/qnn/builder/onnx_ctx_model_helper.cc b/onnxruntime/core/providers/qnn/builder/onnx_ctx_model_helper.cc
+index 0e49c0f..b0cf5c8 100644
+--- a/onnxruntime/core/providers/qnn/builder/onnx_ctx_model_helper.cc
++++ b/onnxruntime/core/providers/qnn/builder/onnx_ctx_model_helper.cc
+@@ -5,7 +5,7 @@
+ 
+ #include <iostream>
+ #include <fstream>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ 
+ #include "core/providers/qnn/ort_api.h"
+ #include "core/providers/qnn/builder/qnn_utils.h"
+diff --git a/onnxruntime/core/providers/qnn/builder/qnn_backend_manager.cc b/onnxruntime/core/providers/qnn/builder/qnn_backend_manager.cc
+index 5206048..592dee9 100644
+--- a/onnxruntime/core/providers/qnn/builder/qnn_backend_manager.cc
++++ b/onnxruntime/core/providers/qnn/builder/qnn_backend_manager.cc
+@@ -4,7 +4,7 @@
+ 
+ #include "qnn_backend_manager.h"
+ #include "qnn_model.h"
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <fstream>
+ #include <string>
+ #include "QnnOpDef.h"
+diff --git a/onnxruntime/core/providers/qnn/qnn_execution_provider.cc b/onnxruntime/core/providers/qnn/qnn_execution_provider.cc
+index 7d9de02..0cff289 100644
+--- a/onnxruntime/core/providers/qnn/qnn_execution_provider.cc
++++ b/onnxruntime/core/providers/qnn/qnn_execution_provider.cc
+@@ -3,7 +3,7 @@
+ 
+ #include "qnn_execution_provider.h"
+ 
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <optional>
+ #include <string_view>
+ #include <thread>
+diff --git a/onnxruntime/core/providers/qnn/rpcmem_library.cc b/onnxruntime/core/providers/qnn/rpcmem_library.cc
+index f89a151..c394039 100644
+--- a/onnxruntime/core/providers/qnn/rpcmem_library.cc
++++ b/onnxruntime/core/providers/qnn/rpcmem_library.cc
+@@ -4,7 +4,7 @@
+ #include "core/providers/qnn/rpcmem_library.h"
+ 
+ #if defined(_WIN32)
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ 
+ #include <sysinfoapi.h>
+ #include <winsvc.h>
+diff --git a/onnxruntime/core/providers/shared_library/provider_interfaces.h b/onnxruntime/core/providers/shared_library/provider_interfaces.h
+index 9cbbc62..94e2796 100644
+--- a/onnxruntime/core/providers/shared_library/provider_interfaces.h
++++ b/onnxruntime/core/providers/shared_library/provider_interfaces.h
+@@ -5,7 +5,7 @@
+ #include <utility>
+ #include <vector>
+ #include <list>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ 
+ // Public wrappers around internal ort interfaces (currently)
+ #include "core/providers/shared_library/provider_host_api.h"
+diff --git a/onnxruntime/core/providers/tensorrt/onnx_ctx_model_helper.cc b/onnxruntime/core/providers/tensorrt/onnx_ctx_model_helper.cc
+index 69fcda9..834c77f 100644
+--- a/onnxruntime/core/providers/tensorrt/onnx_ctx_model_helper.cc
++++ b/onnxruntime/core/providers/tensorrt/onnx_ctx_model_helper.cc
+@@ -3,7 +3,7 @@
+ 
+ #include <iostream>
+ #include <fstream>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ 
+ #include "onnx_ctx_model_helper.h"
+ #include "core/providers/cuda/shared_inc/cuda_call.h"
+diff --git a/onnxruntime/core/providers/tensorrt/onnx_ctx_model_helper.h b/onnxruntime/core/providers/tensorrt/onnx_ctx_model_helper.h
+index e89b047..cb60950 100644
+--- a/onnxruntime/core/providers/tensorrt/onnx_ctx_model_helper.h
++++ b/onnxruntime/core/providers/tensorrt/onnx_ctx_model_helper.h
+@@ -4,7 +4,7 @@
+ #pragma once
+ 
+ #include <string>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <memory>
+ 
+ #include "core/providers/tensorrt/nv_includes.h"
+diff --git a/onnxruntime/core/providers/tensorrt/tensorrt_execution_provider.cc b/onnxruntime/core/providers/tensorrt/tensorrt_execution_provider.cc
+index ce7285e..c386d94 100644
+--- a/onnxruntime/core/providers/tensorrt/tensorrt_execution_provider.cc
++++ b/onnxruntime/core/providers/tensorrt/tensorrt_execution_provider.cc
+@@ -24,7 +24,7 @@
+ #include <limits>
+ #include <map>
+ #include <memory>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ // TODO: find a better way to share this
+ #include "core/providers/cuda/cuda_stream_handle.h"
+ 
+diff --git a/onnxruntime/core/providers/tensorrt/tensorrt_execution_provider_utils.h b/onnxruntime/core/providers/tensorrt/tensorrt_execution_provider_utils.h
+index dcf3673..f7eb725 100644
+--- a/onnxruntime/core/providers/tensorrt/tensorrt_execution_provider_utils.h
++++ b/onnxruntime/core/providers/tensorrt/tensorrt_execution_provider_utils.h
+@@ -7,7 +7,7 @@
+ #include <vector>
+ #include <sstream>
+ #include <iostream>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include "flatbuffers/idl.h"
+ #include "ort_trt_int8_cal_table.fbs.h"
+ #include <NvInferVersion.h>
+diff --git a/onnxruntime/core/providers/vitisai/imp/graph.cc b/onnxruntime/core/providers/vitisai/imp/graph.cc
+index 9e2efac..d25b953 100644
+--- a/onnxruntime/core/providers/vitisai/imp/graph.cc
++++ b/onnxruntime/core/providers/vitisai/imp/graph.cc
+@@ -4,7 +4,7 @@
+ 
+ #include <codecvt>
+ #include <fstream>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <limits>
+ #include <locale>
+ #include <string>
+diff --git a/onnxruntime/core/providers/vitisai/include/vaip/vaip_ort_api.h b/onnxruntime/core/providers/vitisai/include/vaip/vaip_ort_api.h
+index 6285ff6..42b0def 100644
+--- a/onnxruntime/core/providers/vitisai/include/vaip/vaip_ort_api.h
++++ b/onnxruntime/core/providers/vitisai/include/vaip/vaip_ort_api.h
+@@ -8,7 +8,7 @@
+ #include <cassert>
+ #include <functional>
+ #include <vector>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ struct OrtApi;
+ 
+ namespace vaip_core {
+diff --git a/onnxruntime/core/providers/vitisai/vitisai_execution_provider.cc b/onnxruntime/core/providers/vitisai/vitisai_execution_provider.cc
+index 7ea25ea..0d9174d 100644
+--- a/onnxruntime/core/providers/vitisai/vitisai_execution_provider.cc
++++ b/onnxruntime/core/providers/vitisai/vitisai_execution_provider.cc
+@@ -7,7 +7,7 @@
+ #include <cassert>
+ #include <fstream>
+ #include <istream>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ 
+ // 1st-party headers/libs.
+ #include "core/common/exceptions.h"
+diff --git a/onnxruntime/core/session/inference_session.h b/onnxruntime/core/session/inference_session.h
+index e51dc77..bd4a91b 100644
+--- a/onnxruntime/core/session/inference_session.h
++++ b/onnxruntime/core/session/inference_session.h
+@@ -7,7 +7,7 @@
+ #include <optional>
+ #include <string>
+ #include <unordered_map>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ 
+ #include "core/common/common.h"
+ #include "core/common/inlined_containers.h"
+diff --git a/onnxruntime/core/session/lora_adapters.h b/onnxruntime/core/session/lora_adapters.h
+index 77534b2..94d2441 100644
+--- a/onnxruntime/core/session/lora_adapters.h
++++ b/onnxruntime/core/session/lora_adapters.h
+@@ -11,7 +11,7 @@
+ 
+ #include "lora/adapter_format_utils.h"
+ 
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <string>
+ #include <variant>
+ #include <vector>
+diff --git a/onnxruntime/core/session/model_compilation_options.h b/onnxruntime/core/session/model_compilation_options.h
+index 4ba8712..a1788b8 100644
+--- a/onnxruntime/core/session/model_compilation_options.h
++++ b/onnxruntime/core/session/model_compilation_options.h
+@@ -4,7 +4,7 @@
+ #if !defined(ORT_MINIMAL_BUILD)
+ #pragma once
+ 
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <memory>
+ #include <string>
+ #include "core/common/status.h"
+diff --git a/onnxruntime/core/session/plugin_ep/ep_factory_provider_bridge.h b/onnxruntime/core/session/plugin_ep/ep_factory_provider_bridge.h
+index eb1427d..0c05653 100644
+--- a/onnxruntime/core/session/plugin_ep/ep_factory_provider_bridge.h
++++ b/onnxruntime/core/session/plugin_ep/ep_factory_provider_bridge.h
+@@ -3,7 +3,7 @@
+ 
+ #pragma once
+ 
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <optional>
+ #include <utility>
+ 
+diff --git a/onnxruntime/core/session/plugin_ep/ep_library_plugin.h b/onnxruntime/core/session/plugin_ep/ep_library_plugin.h
+index cce52b3..c8a4513 100644
+--- a/onnxruntime/core/session/plugin_ep/ep_library_plugin.h
++++ b/onnxruntime/core/session/plugin_ep/ep_library_plugin.h
+@@ -3,7 +3,7 @@
+ 
+ #pragma once
+ 
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ #include <mutex>
+ 
+ #include "core/session/plugin_ep/ep_library.h"
+diff --git a/onnxruntime/lora/adapter_format_utils.h b/onnxruntime/lora/adapter_format_utils.h
+index 21a68e6..ca6679b 100644
+--- a/onnxruntime/lora/adapter_format_utils.h
++++ b/onnxruntime/lora/adapter_format_utils.h
+@@ -8,7 +8,7 @@
+ #include "core/platform/env.h"
+ 
+ #include <gsl/gsl>
+-#include <filesystem>
++#include "core/common/filesystem_compat.h"
+ 
+ #include "adapter_format/adapter_schema.fbs.h"
+ 
+

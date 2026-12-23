@@ -187,6 +187,11 @@ build_onnx_recipes_with_patches() {
 	git fetch --no-tags origin "$cciRecipeCommit"
 	git -c advice.detachedHead=false checkout FETCH_HEAD
 
+	# The Apple pre-10.15/pre-iOS-13 filesystem compatibility patch uses the
+	# header-only ghc::filesystem implementation. The dependency must be added
+	# to the ORT recipe itself, because ORT is built before this consumer recipe.
+	git apply "$scriptDir/conan_patches/onnxruntime/cci-recipe-ghc-filesystem.diff"
+
 	# order matters! onnxruntime depends on onnx
 	build_recipes \
 		onnx/1.20.1 \
