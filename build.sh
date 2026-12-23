@@ -190,7 +190,28 @@ build_onnx_recipes_with_patches() {
 	# The Apple pre-10.15/pre-iOS-13 filesystem compatibility patch uses the
 	# header-only ghc::filesystem implementation. The dependency must be added
 	# to the ORT recipe itself, because ORT is built before this consumer recipe.
-	git apply "$scriptDir/conan_patches/onnxruntime/cci-recipe-ghc-filesystem.diff"
+	# Do this as a checked, exact recipe edit instead of applying a line-number
+	# sensitive diff. CCI recipe snapshots can move surrounding requirements.
+	ONNX_RUNTIME_RECIPE="$tempDir/$cciRepoName/recipes/onnxruntime/all/conanfile.py" \
+		"$python" - <<'PY'
+from pathlib import Path
+
+recipe = Path(__import__("os").environ["ONNX_RUNTIME_RECIPE"])
+text = recipe.read_text()
+needle = '        self.requires("cpuinfo/[>=cci.20250110]")\n'
+addition = (
+    needle
+    + '        if is_apple_os(self):\n'
+    + '            # Used by the source compatibility patch for deployment targets\n'
+    + '            # before the OS versions that provide libc++ std::filesystem.\n'
+    + '            self.requires("ghc-filesystem/1.5.14")\n'
+)
+if text.count(needle) != 1:
+    raise SystemExit("Unexpected ONNX Runtime recipe: cpuinfo requirement is not unique")
+if 'self.requires("ghc-filesystem/1.5.14")' in text:
+    raise SystemExit("ONNX Runtime recipe already contains the ghc-filesystem requirement")
+recipe.write_text(text.replace(needle, addition, 1))
+PY
 
 	# order matters! onnxruntime depends on onnx
 	build_recipes \
