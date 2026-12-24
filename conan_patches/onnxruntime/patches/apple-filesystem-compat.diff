@@ -829,4 +829,12 @@ index 21a68e6..ca6679b 100644
  
  #include "adapter_format/adapter_schema.fbs.h"
  
-
+diff --git a/cmake/onnxruntime_common.cmake b/cmake/onnxruntime_common.cmake
+--- a/cmake/onnxruntime_common.cmake
++++ b/cmake/onnxruntime_common.cmake
+@@ -168,2 +168,5 @@
+ onnxruntime_add_include_to_target(onnxruntime_common date::date ${WIL_TARGET} Eigen3::Eigen)
++if(APPLE)
++  onnxruntime_add_include_to_target(onnxruntime_common ghcFilesystem::ghc_filesystem)
++endif()
+ target_include_directories(onnxruntime_common
