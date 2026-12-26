@@ -220,8 +220,8 @@ build_recipes_with_patches() {
 		# native Windows ARM64 targets Windows 10 and uses upstream Qt unchanged.
 		git fetch --no-tags origin "$cciQtRecipeRevision"
 		git -c advice.detachedHead=false checkout FETCH_HEAD
-		# Match FreeType's Brotli range in the pinned Qt recipe on all Windows architectures.
-		git apply "$scriptDir/conan_patches/qt6/brotli.diff"
+		# Align Brotli with FreeType and keep md4c compatible with Qt's Markdown importer.
+		git apply "$scriptDir/conan_patches/qt6/dependency-ranges.diff"
 		if [[ "${platform:-}" == 'windows-arm64' ]] ; then
 			qtUpstreamPatchPath="$tempDir/qt-upstream-patches"
 			mkdir -p "$qtUpstreamPatchPath"
@@ -239,7 +239,7 @@ build_recipes_with_patches() {
 			git apply --reverse --check "$scriptDir/conan_patches/qt6/recipe.diff"
 			git apply --reverse "$scriptDir/conan_patches/qt6/recipe.diff"
 		fi
-		git apply --reverse "$scriptDir/conan_patches/qt6/brotli.diff"
+		git apply --reverse "$scriptDir/conan_patches/qt6/dependency-ranges.diff"
 	fi
 
 	# not deleting the cloned repo because it's still used in the next step
