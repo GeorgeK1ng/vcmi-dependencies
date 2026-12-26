@@ -30,6 +30,65 @@ index 3793139b..178de607 100644
  #  endif
  
  // On MSVC we require /permissive- set by user code. Check that we are
+diff --git a/src/corelib/tools/qquasivirtual_impl.h b/src/corelib/tools/qquasivirtual_impl.h
+--- a/src/corelib/tools/qquasivirtual_impl.h
++++ b/src/corelib/tools/qquasivirtual_impl.h
+@@ -119,3 +119,8 @@
+ public:
++#if defined(Q_CC_MSVC_ONLY) && Q_CC_MSVC == 1929 && _MSVC_LANG >= 202002L
++    template <typename Tag, typename Signature>
++    struct TaggedMethod : MethodImpl<TaggedMethod<Tag, Signature>, Signature> {};
++#endif
++
+     template <auto prototype>
+     struct Method : MethodImpl<Method<prototype>, decltype(prototype)> {};
+diff --git a/src/corelib/itemmodels/qrangemodel_impl.h b/src/corelib/itemmodels/qrangemodel_impl.h
+--- a/src/corelib/itemmodels/qrangemodel_impl.h
++++ b/src/corelib/itemmodels/qrangemodel_impl.h
+@@ -988,5 +988,35 @@
+     // bindings for overriding
+ 
++#if defined(Q_CC_MSVC_ONLY) && Q_CC_MSVC == 1929 && _MSVC_LANG >= 202002L
++    // MSVC 19.29 ICEs on member pointers as auto template arguments in C++20.
++    // Distinct tags keep methods with identical signatures in separate dispatch slots.
++    using InvalidateCaches = TaggedMethod<struct InvalidateCachesTag, decltype(&Self::invalidateCaches)>;
++    using SetHeaderData = TaggedMethod<struct SetHeaderDataTag, decltype(&Self::setHeaderData)>;
++    using SetData = TaggedMethod<struct SetDataTag, decltype(&Self::setData)>;
++    using SetItemData = TaggedMethod<struct SetItemDataTag, decltype(&Self::setItemData)>;
++    using ClearItemData = TaggedMethod<struct ClearItemDataTag, decltype(&Self::clearItemData)>;
++    using InsertColumns = TaggedMethod<struct InsertColumnsTag, decltype(&Self::insertColumns)>;
++    using RemoveColumns = TaggedMethod<struct RemoveColumnsTag, decltype(&Self::removeColumns)>;
++    using MoveColumns = TaggedMethod<struct MoveColumnsTag, decltype(&Self::moveColumns)>;
++    using InsertRows = TaggedMethod<struct InsertRowsTag, decltype(&Self::insertRows)>;
++    using RemoveRows = TaggedMethod<struct RemoveRowsTag, decltype(&Self::removeRows)>;
++    using MoveRows = TaggedMethod<struct MoveRowsTag, decltype(&Self::moveRows)>;
++
++    using Index = TaggedMethod<struct IndexTag, decltype(&Self::index)>;
++    using Sibling = TaggedMethod<struct SiblingTag, decltype(&Self::sibling)>;
++    using RowCount = TaggedMethod<struct RowCountTag, decltype(&Self::rowCount)>;
++    using ColumnCount = TaggedMethod<struct ColumnCountTag, decltype(&Self::columnCount)>;
++    using Flags = TaggedMethod<struct FlagsTag, decltype(&Self::flags)>;
++    using HeaderData = TaggedMethod<struct HeaderDataTag, decltype(&Self::headerData)>;
++    using Data = TaggedMethod<struct DataTag, decltype(&Self::data)>;
++    using ItemData = TaggedMethod<struct ItemDataTag, decltype(&Self::itemData)>;
++    using RoleNames = TaggedMethod<struct RoleNamesTag, decltype(&Self::roleNames)>;
++    using Parent = TaggedMethod<struct ParentTag, decltype(&Self::parent)>;
++
++    // 6.11
++    using MultiData = TaggedMethod<struct MultiDataTag, decltype(&Self::multiData)>;
++    using SetAutoConnectPolicy = TaggedMethod<struct SetAutoConnectPolicyTag, decltype(&Self::setAutoConnectPolicy)>;
++#else
+     using InvalidateCaches = Method<&Self::invalidateCaches>;
+     using SetHeaderData = Method<&Self::setHeaderData>;
+     using SetData = Method<&Self::setData>;
+@@ -1013,6 +1043,7 @@
+     // 6.11
+     using MultiData = Method<&Self::multiData>;
+     using SetAutoConnectPolicy = Method<&Self::setAutoConnectPolicy>;
++#endif
+ 
+     template <typename C>
+     using MethodTemplates = std::tuple<
 diff --git a/src/corelib/kernel/qtmochelpers.h b/src/corelib/kernel/qtmochelpers.h
 index 11c9d662..5c977401 100644
 --- a/src/corelib/kernel/qtmochelpers.h
