@@ -3,4 +3,4 @@
 sudo apt update
 
 # for LuaJIT
-sudo apt install libc6-dev-i386
+sudo apt install gcc-multilib libc6-dev-i386

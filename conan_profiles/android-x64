@@ -2,4 +2,4 @@ include(base/android)
 
 [settings]
 arch=x86_64
-os.api_level=21
+os.api_level=28

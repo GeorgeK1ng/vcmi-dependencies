@@ -1,18 +1,102 @@
---- a/onnxruntime/test/shared_lib/test_model_loading.cc
-+++ b/onnxruntime/test/shared_lib/test_model_loading.cc
-@@ -227,7 +227,7 @@ using ScopedFileDescriptor = ScopedResource<FileDescriptorTraits>;
+diff --git a/onnxruntime/core/platform/path_lib.cc b/onnxruntime/core/platform/path_lib.cc
+index 4f7cc52..394acaf 100644
+--- a/onnxruntime/core/platform/path_lib.cc
++++ b/onnxruntime/core/platform/path_lib.cc
+@@ -4,6 +4,7 @@
+ #include "core/platform/path_lib.h"
  
- void FileMmap(const ORTCHAR_T* file_path, void*& mapped_base) {
- #ifdef _WIN32
--  wil::unique_hfile file_handle{CreateFile2(file_path, GENERIC_READ, FILE_SHARE_READ, OPEN_EXISTING, NULL)};
-+  wil::unique_hfile file_handle{CreateFileW(file_path, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
-   ASSERT_TRUE(file_handle.get() != INVALID_HANDLE_VALUE);
+ #include <cassert>
++#include <cstring>
+ #include <array>
+ #include <algorithm>
  
-   wil::unique_hfile file_mapping_handle{
+@@ -36,23 +37,30 @@ namespace onnxruntime {
+ 
+ namespace {
+ 
+-Status RemoveFileSpec(PWSTR pszPath, size_t cchPath) {
+-  assert(pszPath != nullptr && pszPath[0] != L'\0');
+-  // Remove any trailing backslashes
+-  auto result = PathCchRemoveBackslash(pszPath, cchPath);
+-  if (result == S_OK || result == S_FALSE) {
+-    // Remove any trailing filename
+-    result = PathCchRemoveFileSpec(pszPath, cchPath);
+-    if (result == S_OK || result == S_FALSE) {
+-      // If we wind up with an empty string, turn it into '.'
+-      if (*pszPath == L'\0') {
+-        pszPath[0] = L'.';
+-        pszPath[1] = L'\0';
+-      }
+-      return Status::OK();
+-    }
++Status RemoveFileSpec(PWSTR path, size_t cchPath) {
++  assert(path != nullptr && path[0] != L'\0');
++
++  size_t idx = wcslen(path);
++  if (idx > cchPath) {
++    return Status(common::ONNXRUNTIME, common::FAIL, "path length exceeds buffer size");
++  }
++
++  while (idx > 0 && (path[idx - 1] == L'\\' || path[idx - 1] == L'/')) {
++    --idx;
++  }
++
++  while (idx > 0 && path[idx - 1] != L'\\' && path[idx - 1] != L'/') {
++    --idx;
+   }
+-  return Status(common::ONNXRUNTIME, common::FAIL, "unexpected failure");
++
++  if (idx > 0) {
++    path[idx - 1] = L'\0';
++  } else {
++    path[0] = L'.';
++    path[1] = L'\0';
++  }
++
++  return Status::OK();
+ }
+ 
+ }  // namespace
+diff --git a/onnxruntime/core/platform/windows/device_discovery.cc b/onnxruntime/core/platform/windows/device_discovery.cc
+index cf761f5..e99acd8 100644
+--- a/onnxruntime/core/platform/windows/device_discovery.cc
++++ b/onnxruntime/core/platform/windows/device_discovery.cc
+@@ -1,6 +1,9 @@
+ // Copyright (c) Microsoft Corporation. All rights reserved.
+ // Licensed under the MIT License.
+ 
++#if _WIN32_WINNT < 0x0A00
++#define ORT_WIN7_TARGET
++#endif
+ #include "core/platform/device_discovery.h"
+ 
+ #include <array>
+@@ -495,6 +498,8 @@ std::unordered_map<uint64_t, DeviceInfo> GetDeviceInfoDxcore() {
+         continue;
+       }
+ 
++      DeviceInfo& info = device_info[key];
++#if !defined(ORT_WIN7_TARGET)
+       // Get hardware identifying information
+       DXCoreHardwareIDParts idParts = {};
+       if (!adapter->IsPropertySupported(DXCoreAdapterProperty::HardwareIDParts) ||
+@@ -502,9 +507,9 @@ std::unordered_map<uint64_t, DeviceInfo> GetDeviceInfoDxcore() {
+         continue;  // also need valid ids
+       }
+ 
+-      DeviceInfo& info = device_info[key];
+       info.vendor_id = idParts.vendorID;
+       info.device_id = idParts.deviceID;
++#endif
+       info.metadata[L"LUID"] = std::to_wstring(key);
+ 
+       // Is this a GPU or NPU
+diff --git a/onnxruntime/core/platform/windows/env.cc b/onnxruntime/core/platform/windows/env.cc
+index aa237fc..30229c8 100644
 --- a/onnxruntime/core/platform/windows/env.cc
 +++ b/onnxruntime/core/platform/windows/env.cc
-@@ -314,7 +314,7 @@ PIDType WindowsEnv::GetSelfPid() const {
- 
+@@ -313,7 +313,7 @@ PIDType WindowsEnv::GetSelfPid() const {
+
  Status WindowsEnv::GetFileLength(_In_z_ const ORTCHAR_T* file_path, size_t& length) const {
    wil::unique_hfile file_handle{
 -      CreateFile2(file_path, FILE_READ_ATTRIBUTES, FILE_SHARE_READ, OPEN_EXISTING, NULL)};
@@ -20,7 +104,7 @@
    if (file_handle.get() == INVALID_HANDLE_VALUE) {
      const auto error_code = GetLastError();
      return ORT_MAKE_STATUS(ONNXRUNTIME, FAIL, "open file ", ToUTF8String(Basename(file_path)), " fail, errcode = ", error_code, " - ", std::system_category().message(error_code));
-@@ -361,7 +361,7 @@ Status WindowsEnv::ReadFileIntoBuffer(_In_z_ const ORTCHAR_T* const file_path, c
+@@ -360,7 +360,7 @@ Status WindowsEnv::ReadFileIntoBuffer(_In_z_ const ORTCHAR_T* const file_path, c
    ORT_RETURN_IF_NOT(offset >= 0, "offset < 0");
    ORT_RETURN_IF_NOT(length <= buffer.size(), "length > buffer.size()");
    wil::unique_hfile file_handle{
@@ -29,50 +113,17 @@
    if (file_handle.get() == INVALID_HANDLE_VALUE) {
      const auto error_code = GetLastError();
      return ORT_MAKE_STATUS(ONNXRUNTIME, FAIL, "open file ", ToUTF8String(Basename(file_path)), " fail, errcode = ", error_code, " - ", std::system_category().message(error_code));
-@@ -414,7 +414,7 @@ Status WindowsEnv::MapFileIntoMemory(_In_z_ const ORTCHAR_T* file_path,
-   }
- 
-   wil::unique_hfile file_handle{
--      CreateFile2(file_path, GENERIC_READ, FILE_SHARE_READ, OPEN_EXISTING, NULL)};
-+      CreateFileW(file_path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL)};
-   if (file_handle.get() == INVALID_HANDLE_VALUE) {
-     const auto error_code = GetLastError();
-     return ORT_MAKE_STATUS(ONNXRUNTIME, FAIL,
-@@ -600,16 +600,14 @@ common::Status WindowsEnv::GetCanonicalPath(
-     PathString& canonical_path) const {
-   // adapted from MSVC STL std::filesystem::canonical() implementation
-   // https://github.com/microsoft/STL/blob/ed3cbf36416a385828e7a5987ca52cb42882d84b/stl/inc/filesystem#L2986
--  CREATEFILE2_EXTENDED_PARAMETERS param;
--  memset(&param, 0, sizeof(param));
--  param.dwSize = sizeof(CREATEFILE2_EXTENDED_PARAMETERS);
--  param.dwFileFlags = FILE_FLAG_BACKUP_SEMANTICS;
--  wil::unique_hfile file_handle{CreateFile2(
--      path.c_str(),
--      FILE_READ_ATTRIBUTES,
--      FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
--      OPEN_EXISTING,
--      &param)};
-+  wil::unique_hfile file_handle{CreateFileW(
-+	path.c_str(),
-+	FILE_READ_ATTRIBUTES,
-+	FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-+	NULL,
-+	OPEN_EXISTING,
-+	FILE_FLAG_BACKUP_SEMANTICS,
-+	NULL)};
- 
-   if (file_handle.get() == INVALID_HANDLE_VALUE) {
-     const auto error_code = GetLastError();
+diff --git a/onnxruntime/core/platform/windows/env_time.cc b/onnxruntime/core/platform/windows/env_time.cc
+index 3644f91..4cc049f 100644
 --- a/onnxruntime/core/platform/windows/env_time.cc
 +++ b/onnxruntime/core/platform/windows/env_time.cc
-@@ -18,7 +18,6 @@ limitations under the License.
+@@ -18,6 +18,5 @@ limitations under the License.
  
  #include <time.h>
  #include <windows.h>
 -#include <chrono>
  #include <numeric>
  #include <algorithm>
- 
 @@ -28,42 +27,24 @@ namespace {
  
  class WindowsEnvTime : public EnvTime {
@@ -131,70 +182,16 @@
  };
  
  }  // namespace
---- a/onnxruntime/core/platform/path_lib.cc
-+++ b/onnxruntime/core/platform/path_lib.cc
-@@ -4,6 +4,7 @@
- #include "core/platform/path_lib.h"
+diff --git a/onnxruntime/test/shared_lib/test_model_loading.cc b/onnxruntime/test/shared_lib/test_model_loading.cc
+index 7268c35..207a65d 100644
+--- a/onnxruntime/test/shared_lib/test_model_loading.cc
++++ b/onnxruntime/test/shared_lib/test_model_loading.cc
+@@ -273,7 +273,7 @@ using ScopedFileDescriptor = ScopedResource<FileDescriptorTraits>;
  
- #include <cassert>
-+#include <cstring>
- #include <array>
- #include <algorithm>
+ void FileMmap(const ORTCHAR_T* file_path, void*& mapped_base) {
+ #ifdef _WIN32
+-  wil::unique_hfile file_handle{CreateFile2(file_path, GENERIC_READ, FILE_SHARE_READ, OPEN_EXISTING, NULL)};
++  wil::unique_hfile file_handle{CreateFileW(file_path, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
+   ASSERT_TRUE(file_handle.get() != INVALID_HANDLE_VALUE);
  
-@@ -36,23 +37,30 @@ namespace onnxruntime {
- 
- namespace {
- 
--Status RemoveFileSpec(PWSTR pszPath, size_t cchPath) {
--  assert(pszPath != nullptr && pszPath[0] != L'\0');
--  // Remove any trailing backslashes
--  auto result = PathCchRemoveBackslash(pszPath, cchPath);
--  if (result == S_OK || result == S_FALSE) {
--    // Remove any trailing filename
--    result = PathCchRemoveFileSpec(pszPath, cchPath);
--    if (result == S_OK || result == S_FALSE) {
--      // If we wind up with an empty string, turn it into '.'
--      if (*pszPath == L'\0') {
--        pszPath[0] = L'.';
--        pszPath[1] = L'\0';
--      }
--      return Status::OK();
--    }
-+Status RemoveFileSpec(PWSTR path, size_t cchPath) {
-+  assert(path != nullptr && path[0] != L'\0');
-+
-+  size_t idx = wcslen(path);
-+  if (idx > cchPath) {
-+    return Status(common::ONNXRUNTIME, common::FAIL, "path length exceeds buffer size");
-+  }
-+
-+  while (idx > 0 && (path[idx - 1] == L'\\' || path[idx - 1] == L'/')) {
-+    --idx;
-+  }
-+
-+  while (idx > 0 && path[idx - 1] != L'\\' && path[idx - 1] != L'/') {
-+    --idx;
-   }
--  return Status(common::ONNXRUNTIME, common::FAIL, "unexpected failure");
-+
-+  if (idx > 0) {
-+    path[idx - 1] = L'\0';
-+  } else {
-+    path[0] = L'.';
-+    path[1] = L'\0';
-+  }
-+
-+  return Status::OK();
- }
- 
- }  // namespace
- --- a/onnxruntime/core/providers/cpu/tensor/upsample_antialias.h
-+++ b/onnxruntime/core/providers/cpu/tensor/upsample_antialias.h
-@@ -194,6 +194,7 @@ void SetupUpsampleFilterAntiAlias(FilterParamsAntiAlias<T>& p,
- 
-       float total_weight_inv = total_weight == 0.0f ? 1.f : 1.0f / total_weight;
-       auto* scale_buffer_int = reinterpret_cast<int32_t*>(scale_buffer);
-+	  (void)scale_buffer_int;
-       for (x = 0; x < xmax_cut - xmin_cut; x++) {
-         scale_buffer[x] *= total_weight_inv;
- 
+   wil::unique_hfile file_mapping_handle{
