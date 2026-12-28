@@ -1,6 +1,10 @@
 [settings]
 build_type=Release
 
+# ORT 1.24.4 uses stream overloads unavailable in C++20 with VS2019
+# and std::to_chars unavailable on older Apple deployment targets.
+onnxruntime/*:compiler.cppstd=17
+
 [replace_requires]
 # ERROR: Version conflict: Conflict between fontconfig/2.15.0 and fontconfig/2.17.1 in the graph.
 # Conflict originates from qt/5.15.19

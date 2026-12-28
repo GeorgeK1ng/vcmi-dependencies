@@ -1,0 +1,11 @@
+diff --git a/cmake/CMakeLists.txt b/cmake/CMakeLists.txt
+--- a/cmake/CMakeLists.txt
++++ b/cmake/CMakeLists.txt
+@@ -560,2 +560,7 @@
+ list(APPEND CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/external)
++if(onnxruntime_USE_GHC_FILESYSTEM)
++  # Several ONNX Runtime targets share headers that use filesystem paths.
++  find_package(ghc_filesystem CONFIG REQUIRED)
++  include_directories(SYSTEM $<TARGET_PROPERTY:ghcFilesystem::ghc_filesystem,INTERFACE_INCLUDE_DIRECTORIES>)
++endif()
+ include(external/onnxruntime_external_deps.cmake)

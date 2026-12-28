@@ -1,13 +1,60 @@
-diff --git a/recipes/onnxruntime/all/conanfile.py b/recipes/onnxruntime/all/conanfile.py
-index 0757ecdc0..bb8cca8bf 100644
 --- a/recipes/onnxruntime/all/conanfile.py
 +++ b/recipes/onnxruntime/all/conanfile.py
-@@ -47,7 +52,7 @@ class OnnxRuntimeConan(ConanFile):
-     def _compilers_minimum_version(self):
-         return {
-             "Visual Studio": "17",
--            "msvc": "193",
-+            "msvc": "192",
-             "gcc": "9",
-             "clang": "5",
-             "apple-clang": "10",
+@@ -1,3 +1,4 @@
+ import os
++from pathlib import Path
+
+ from conan import ConanFile
+@@ -6,4 +7,5 @@
+ from conan.tools.build import check_min_cppstd
+ from conan.tools.cmake import CMake, CMakeDeps, CMakeToolchain, cmake_layout
++from conan.tools.scm import Version
+ from conan.tools.files import apply_conandata_patches, copy, export_conandata_patches, get, rmdir, replace_in_file
+
+@@ -49,4 +51,10 @@
+     def layout(self):
+         cmake_layout(self, src_folder="src")
++
++    @property
++    def _use_ghc_filesystem(self):
++        minimum = {"Macos": "10.15", "iOS": "13"}.get(str(self.settings.os))
++        target = self.settings.get_safe("os.version")
++        return bool(minimum and target and Version(str(target)) < minimum)
+
+     def requirements(self):
+@@ -72,4 +80,6 @@
+             self.requires("cutlass/3.5.0")
+         self.requires("cpuinfo/[>=cci.20250110]")
++        if self._use_ghc_filesystem:
++            self.requires("ghc-filesystem/1.5.14")
+
+     def validate(self):
+@@ -99,4 +109,5 @@
+     def generate(self):
+         tc = CMakeToolchain(self)
++        tc.variables["onnxruntime_USE_GHC_FILESYSTEM"] = self._use_ghc_filesystem
+         # disable downloading dependencies to ensure conan ones are used
+         tc.variables["FETCHCONTENT_FULLY_DISCONNECTED"] = True
+@@ -139,5 +150,22 @@
+                         "if (Git_FOUND)", "if (FALSE)")
+
++    def _patch_filesystem(self):
++        # libc++ can declare std::__1::filesystem even on older targets.
++        # Use ghc directly in ORT, without injecting an alias into namespace std.
++        for directory in ("include/onnxruntime/core", "onnxruntime/core", "onnxruntime/lora"):
++            for path in (Path(self.source_folder) / directory).rglob("*"):
++                if path.suffix not in (".h", ".cc", ".cpp"):
++                    continue
++                source = path.read_bytes()
++                patched = source.replace(b"#include <filesystem>", b"#include <ghc/filesystem.hpp>")
++                patched = patched.replace(b"std::filesystem", b"ghc::filesystem")
++                if patched != source:
++                    path.write_bytes(patched)
++
+     def build(self):
++        # Only modify the private source copy for this deployment target.
++        if self._use_ghc_filesystem:
++            self._patch_filesystem()
++
+         cmake = CMake(self)
+         cmake.configure(build_script_folder="cmake", cli_args=["--compile-no-warning-as-error"])
