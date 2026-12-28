@@ -1,0 +1,7 @@
+patches:
+  "6.12.1":
+    - "base_path": "qtbase"
+      "patch_file": "patches/6.12.1-display.diff"
+      "patch_description": "Expose IDisplayInformationStaticsInterop when targeting older Windows versions without changing the runtime version check"
+      "patch_type": "portability"
+      "patch_source": "https://github.com/vcmi/vcmi-dependencies/pull/54"

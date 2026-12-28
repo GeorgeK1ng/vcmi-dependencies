@@ -1,0 +1,15 @@
+--- a/src/plugins/platforms/windows/qwindowsscreen.cpp
++++ b/src/plugins/platforms/windows/qwindowsscreen.cpp
+@@ -44,5 +44,12 @@
+ #  include <QtCore/private/qt_winrtbase_p.h>
+ #  include <winrt/Windows.Foundation.h>
+ #  include <winrt/Windows.Graphics.Display.h>
++// Expose the Windows 11 22H2 interface without raising the runtime minimum.
++#  pragma push_macro("NTDDI_VERSION")
++#  if defined(NTDDI_WIN10_NI) && NTDDI_VERSION < NTDDI_WIN10_NI
++#    undef NTDDI_VERSION
++#    define NTDDI_VERSION NTDDI_WIN10_NI
++#  endif
+ #  include <windows.graphics.display.interop.h>
++#  pragma pop_macro("NTDDI_VERSION")
+ #endif

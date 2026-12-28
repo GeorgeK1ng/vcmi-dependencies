@@ -1,0 +1,3 @@
+build.sh text eol=lf
+conan_patches/**/*.diff text eol=lf whitespace=-blank-at-eol
+conan_patches/**/*.patch text eol=lf whitespace=-blank-at-eol

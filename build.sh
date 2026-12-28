@@ -90,6 +90,17 @@ build_recipes() {
 	done
 }
 
+set_host_profiles() {
+	local profiles
+	# builds a list of profile parameters
+	profiles=$($python -c '
+import json, sys
+profilePaths = [f"--profile=\"{sys.argv[1]}/{profile}\"" for profile in json.loads(sys.argv[2])]
+print(" ".join(profilePaths))
+	' "$scriptDir/conan_profiles" "$CONAN_PROFILES_JSON_ARRAY")
+	eval CONAN_PROFILES_ARRAY="($profiles)"
+}
+
 # build steps
 
 # required: CONAN_PROFILES_JSON_ARRAY env var
@@ -118,15 +129,8 @@ tools.cmake.cmaketoolchain:generator=Ninja"
 	platformToolsProfile="$tempDir/platformTools"
 	echo "$platformTools" > "$platformToolsProfile"
 
-	# builds a list of profile parameters
-	profiles=$($python -c '
-import json, sys
-profilePaths = [f"--profile=\"{sys.argv[1]}/{profile}\"" for profile in json.loads(sys.argv[2])]
-print(" ".join(profilePaths))
-	' "$scriptDir/conan_profiles" "$CONAN_PROFILES_JSON_ARRAY")
-
-	eval CONAN_PROFILES_ARRAY="($profiles --profile='$platformToolsProfile' \
-		--profile:build=default --profile:build='$platformToolsProfile')"
+	set_host_profiles
+	CONAN_PROFILES_ARRAY+=("--profile=$platformToolsProfile" --profile:build=default "--profile:build=$platformToolsProfile")
 
 	# CI captures output to place the variable in GitHub env
 	echo CONAN_PROFILES="${CONAN_PROFILES_ARRAY[*]}"
@@ -160,6 +164,33 @@ build_recipes_with_patches() {
 	build_recipes \
 		minizip/1.3.2 \
 
+	if [[ $platform == windows-* && $qtVersion == 6 ]] ; then
+		# Pin the Qt recipe used by the Windows 7 backport.
+		git sparse-checkout add "$cciRecipePathQt"
+		git fetch --depth 1 --no-tags origin dd23ec625f2c17cb3a2d44bb3392b7dc805a7e32
+		git -c advice.detachedHead=false checkout FETCH_HEAD
+
+		local recipePatch="$scriptDir/conan_patches/qt6/6.12.1-recipe.diff"
+		local qtPatchDir="$scriptDir/conan_patches"
+		if [[ $platform != windows-arm64 ]] ; then
+			git apply "$recipePatch"
+		else
+			# ARM64 only needs the display interop fix, without the Windows 7 backport.
+			qtPatchDir="$tempDir/qt-arm64-patches"
+			mkdir -p "$qtPatchDir/qt/patches"
+			cp "$scriptDir/conan_patches/qt6/arm64.yml" "$qtPatchDir/qt/conandata.yml"
+			cp "$scriptDir/conan_patches/qt/patches/6.12.1-display.diff" "$qtPatchDir/qt/patches/"
+		fi
+
+		conan create "$cciRecipePathQt/6.x.x" --version=6.12.1 \
+			"${CONAN_PROFILES_ARRAY[@]}" --build=missing --test-folder= --core-conf core.sources.patch:extra_path="$qtPatchDir"
+
+		# ONNX reuses this checkout.
+		if [[ $platform != windows-arm64 ]] ; then
+			git apply --reverse "$recipePatch"
+		fi
+	fi
+
 	# not deleting the cloned repo because it's still used in the next step
 	popd
 }
@@ -185,12 +216,11 @@ build_onnx_recipes_with_patches() {
 
 build_recipes_from_cci_pull_requests() {
 	print_current_step
-	if [[ "${CONAN_OPTIONS:-}" == *"$conanOptionNoQt"* ]] ; then
-		echo "Conan options contain $conanOptionNoQt, skipping Qt"
+	if [[ $qtVersion != 5 ]] ; then
 		return
 	fi
 
-    # TODO: remove Qt5 when the following are merged:
+	# TODO: remove Qt5 when the following are merged:
 	# - https://github.com/conan-io/conan-center-index/pull/28251
 	# - https://github.com/conan-io/conan-center-index/pull/29299
 
@@ -280,11 +310,11 @@ case "$platform" in
 		;;
 	windows-x64)
 		CONAN_PROFILES_JSON_ARRAY='["msvc-x64"]'
-		CONAN_OPTIONS="--options '$conanOptionTargetPreWindows10'"
+		CONAN_OPTIONS="${CONAN_OPTIONS:-} --options '$conanOptionTargetPreWindows10'"
 		;;
 	windows-x86)
 		CONAN_PROFILES_JSON_ARRAY='["msvc-x86"]'
-		CONAN_OPTIONS="--options '$conanOptionTargetPreWindows10'"
+		CONAN_OPTIONS="${CONAN_OPTIONS:-} --options '$conanOptionTargetPreWindows10'"
 		;;
 	*)
 		[ -z "$platform" ] || error "unknown platform: $platform"
@@ -292,7 +322,27 @@ case "$platform" in
 esac
 eval CONAN_OPTIONS_ARRAY="(${CONAN_OPTIONS:-})"
 
-if $python -c 'import platform; exit(0 if platform.system() == "Windows" else 1)' ; then
+# Custom profile lists have no platform name. Use the effective Conan host settings.
+if [[ -z $platform && -n ${CONAN_PROFILES_JSON_ARRAY:-} ]] ; then
+	set_host_profiles
+	platform=$(conan profile show "${CONAN_PROFILES_ARRAY[@]}" --format=json | $python -c '
+import json, sys
+settings = json.load(sys.stdin)["host"]["settings"]
+if settings["os"] == "Windows":
+    arch = settings["arch"]
+    print("windows-" + {"armv8": "arm64", "x86_64": "x64"}.get(arch, arch))
+')
+fi
+
+qtVersion=5
+if [[ $platform == windows-* ]] ; then
+	qtVersion=6
+fi
+if [[ "${CONAN_OPTIONS:-}" =~ qt_version=(None|5|6) ]] ; then
+	qtVersion="${BASH_REMATCH[1]}"
+fi
+
+if [[ $qtVersion == 5 ]] && $python -c 'import platform; exit(0 if platform.system() == "Windows" else 1)' ; then
 	# WINDOWS_PERL_DIR is a workaround for https://bugreports.qt.io/browse/QTBUG-84543
 	[ "${WINDOWS_PERL_DIR:-}" ] || error "WINDOWS_PERL_DIR env var not set"
 	export PATH="$WINDOWS_PERL_DIR:$PATH"

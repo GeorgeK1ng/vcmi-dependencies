@@ -72,12 +72,6 @@ jobs:
       if: ${{ matrix.before_install }}
       run: ci/${{ matrix.before_install }}
 
-    - name: Obtain path to the Windows-aware Perl
-      if: ${{ startsWith(matrix.platform, 'windows') }}
-      run: |
-        windowsPerl=$(which -a perl | fgrep Strawberry)
-        echo "WINDOWS_PERL_DIR=$(dirname "$windowsPerl")" >> "$GITHUB_ENV"
-
     - name: Install MSVC v142 toolset (Windows non-ARM)
       if: ${{ startsWith(matrix.platform, 'windows') && matrix.platform != 'windows-arm64' }}
       shell: pwsh
@@ -106,6 +100,10 @@ jobs:
       run: |
         pipx install conan
         conan profile detect
+        if [[ "$BUILD_PLATFORM" == windows-* ]] ; then
+          # Qt 6 native tools need a newer standard than the detected MSVC default.
+          sed -bi 's/^compiler\.cppstd=14/compiler.cppstd=20/' "$(cygpath -u "$(conan profile path default)")"
+        fi
         echo '
         core.graph:compatibility_mode=optimized
         tools.files.download:retry=50
@@ -149,6 +147,9 @@ jobs:
     - name: Build recipes with our patches
       run: |
         BUILD_ACTION=build_recipes_with_patches ./build.sh
+
+    - name: Free Qt build space before building ONNX
+      run: conan cache clean "qt/*" --source --build --download
 
     - name: Build ONNX with our patches
       run: |

@@ -16,8 +16,8 @@ One can also build all the dependencies locally the same way as CI does by runni
 Prerequisites: Python 3, Conan, CMake, Ninja - all of them must be accessible in the shell, i.e. their containing directories must be in the `PATH` environment variable.
 
 Platform-specific preparations:
-- if you're on Windows, you must install [Strawberry Perl](https://strawberryperl.com/) (required to build Qt 5) and set `WINDOWS_PERL_DIR` environment variable pointing to a directory containing `perl.exe`, for example: `export WINDOWS_PERL_DIR='/c/Program Files/Strawberry Perl/bin'`
-- if building for Windows, you must install the latest MSVC **v142** toolset
+- if you're building Qt 5 on Windows, install [Strawberry Perl](https://strawberryperl.com/) and set `WINDOWS_PERL_DIR` environment variable pointing to a directory containing `perl.exe`, for example: `export WINDOWS_PERL_DIR='/c/Program Files/Strawberry Perl/bin'`
+- if building for Windows x86 or x64, you must install the latest MSVC **v142** toolset
 - if you're on Linux and want to build for Android 32-bit, you must install `gcc-multilib` and `libc6-dev-i386` packages (required to build LuaJIT), for example: `sudo apt install gcc-multilib libc6-dev-i386`
 
 Run the script with `bash build.sh` (or `./build.sh`) and pass the desired platform (*host* platform in Conan terms) as first parameter or in `BUILD_PLATFORM` environment variable, for example: `bash build.sh android-arm64`

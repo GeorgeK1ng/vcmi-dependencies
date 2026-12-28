@@ -7,6 +7,8 @@ include(msvc)
 # https://learn.microsoft.com/en-us/cpp/overview/compiler-versions
 # v142 / 14.29 / 19.29
 compiler.version=192
+# qtbase/configure.cmake rejects C++20 with MSVC versions below 19.30.
+qt/6.*:compiler.cppstd=17
 
 [conf]
 {% set _WIN32_WINNT_WIN7 = '0x0601' %}

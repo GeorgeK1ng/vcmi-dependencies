@@ -227,6 +227,7 @@ qt/*:essential_modules=False
 qt/*:openssl=False
 qt/*:qtsvg=True
 qt/*:qttools=True
+qt/6.*:disabled_features=assistant designer distancefieldgenerator pixeltool qtattributionsscanner qtdiag qtplugininfo
 qt/*:with_freetype=False
 qt/*:with_libjpeg=False
 qt/*:with_mysql=False

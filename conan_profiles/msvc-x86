@@ -3,6 +3,10 @@ include(base/msvc-intel)
 [settings]
 arch=x86
 
+[conf]
+# Windows x64 can run the x86 Qt generators directly, including moc, rcc and uic.
+qt/6.*:tools.build.cross_building:cross_build=False
+
 [options]
 # Linking never finishes with asm enabled
 ffmpeg/*:with_asm=False

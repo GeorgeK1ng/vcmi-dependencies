@@ -32,7 +32,7 @@ class VCMI(ConanFile):
         "with_onnxruntime": [True, False],
         "with_discord_presence": [True, False],
         "lua_lib": ["luajit", "lua"],
-        "qt_version": ["None", 5],
+        "qt_version": ["None", 5, 6],
     }
     default_options = {
         "target_pre_windows10": False,
@@ -72,7 +72,9 @@ class VCMI(ConanFile):
         if isMobile:
             self.options["qt"].opengl = "es2"
 
-        if self.settings.os != "Windows":
+        if self.settings.os == "Windows":
+            self.options.qt_version = 6
+        else:
             del self.options.target_pre_windows10
 
         if isMobile:
@@ -137,6 +139,13 @@ class VCMI(ConanFile):
         # launcher
         if self.options.qt_version == 5:
             self.requires("qt/5.15.19")
+        elif self.options.qt_version == 6:
+            if self.settings.os == "Windows":
+                self.requires("qt/6.12.1")
+            elif self.settings.os == "Android":
+                self.requires("qt/[^6.12.1]")
+            else:
+                self.requires("qt/[^6.8]")
 
         # macOS SDK has libcurl, nothing else depends on it
         if self.settings.os != "Macos":
