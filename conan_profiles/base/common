@@ -1,8 +1,9 @@
 [settings]
 build_type=Release
 
-# ORT 1.24.4 uses stream overloads unavailable in C++20 with VS2019
-# and std::to_chars unavailable on older Apple deployment targets.
+# ONNX Runtime 1.24.4 is built against its supported C++17 ABI. Keep the
+# consumer graph on the same setting; otherwise Conan may request a second
+# C++20 ORT binary during the final install step.
 onnxruntime/*:compiler.cppstd=17
 
 [replace_requires]

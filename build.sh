@@ -81,9 +81,17 @@ build_recipes() {
 			packagePath="recipes/$package/all"
 		fi
 
+		recipeSettings=()
+		if [[ $package == onnxruntime ]] ; then
+			# ORT 1.24.4 uses deleted wchar_t stream overloads under VS2019/C++20.
+			# Keep the package at its supported C++17 ABI while the project remains C++20.
+			recipeSettings+=(--settings "onnxruntime/*:compiler.cppstd=17")
+		fi
+
 		conan create "$packagePath" \
 			--version="$version" \
 			"${CONAN_PROFILES_ARRAY[@]}" \
+			${recipeSettings[@]+"${recipeSettings[@]}"} \
 			--build=missing \
 			--test-folder= \
 			--core-conf core.sources.patch:extra_path="$scriptDir/conan_patches" \
@@ -105,6 +113,11 @@ prepare() {
 	ninja="ninja/$(ninja --version)"
 
 	platformTools="
+[settings]
+# Build requirements such as protobuf 6.x require at least C++17. Conan's
+# detected default build profile may otherwise remain at C++14.
+compiler.cppstd=17
+
 [platform_tool_requires]
 $cmake
 $ninja
@@ -126,9 +139,8 @@ profilePaths = [f"--profile=\"{sys.argv[1]}/{profile}\"" for profile in json.loa
 print(" ".join(profilePaths))
 	' "$scriptDir/conan_profiles" "$CONAN_PROFILES_JSON_ARRAY")
 
-	# Protobuf 6 build tools require C++17 even if the detected build profile defaults to C++14.
 	eval CONAN_PROFILES_ARRAY="($profiles --profile='$platformToolsProfile' \
-		--profile:build=default --profile:build='$platformToolsProfile' --settings:build=compiler.cppstd=17)"
+		--profile:build=default --profile:build='$platformToolsProfile')"
 
 	# CI captures output to place the variable in GitHub env
 	echo CONAN_PROFILES="${CONAN_PROFILES_ARRAY[*]}"
